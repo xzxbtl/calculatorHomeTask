@@ -1,10 +1,10 @@
 """
 5.1	Запустить программу Visual Studio;
-5.2	Разработать программу выполняющую функцию шифрования методом Цезаря. Метод Цезаря представляет собой преобразование входного символа к символу, чей номер в алфавите отличен на N символов
-5.3	Разработать программу выполняющую функцию расшифровывания методом Цезаря;
-5.4	Условие: Ваш алфавит – это номер по списку + 10, ключ – произвольно, слово - произвольно;
-5.5	Условие для получения 3: Ввести все записи статически (то есть задано сразу всё (алфавит, ключ, слово), его не вводит пользователь);
-5.6	Условие для получения 4: Все что на тройку + ответвление в виде выбора для пользователя ввода алфавита с консоли (клавиатуры), ключа и слово + независимость ключа от алфавита;
+5.2	Разработать программу выполняющую функцию зашифровывания методом «Атба́ш». Выполнить замену каждой буквы исходного текста на «симметричную» ей букву алфавита. Пример для Кириллицы:
+5.3	Разработать программу выполняющую функцию расшифровывания;
+5.4	Условие: Ваш алфавит – это номер по списку + 10, слово - произвольно;
+5.5	Условие для получения 3: Ввести все записи статически (то есть задано сразу всё (алфавит, слово), его не вводит пользователь);
+5.6	Условие для получения 4: Все что на тройку + ответвление в виде выбора для пользователя ввода алфавита с консоли (клавиатуры) и слово;
 5.7	Условие для получения 5: Все что на прошлые оценки + проверки на дурака;
 5.8	Составить отчет по проделанной работе.
 """
@@ -37,12 +37,26 @@ def input_alphabet():
                         print(f"Буква {letter} уже есть в алфавите")
                 else:
                     print(f"'{letter}' — некорректный ввод, пропущено")
+            break
+
+        elif alphabet.isalpha() and len(alphabet) > 1:
+            valid_letters = [l for l in list(alphabet) if l.isalpha()]
+
+            if not valid_letters:
+                print("Ввод содержит недопустимые символы. Попробуйте ещё раз.")
+                continue
+
+            for letter in valid_letters:
+                if letter not in INPUT_ALPHABET:
+                    INPUT_ALPHABET.append(letter)
+
+            break
 
         elif alphabet.isalpha() and len(alphabet) == 1:
             if alphabet in INPUT_ALPHABET:
                 print("Буква уже имеется в алфавите")
             else:
-                INPUT_ALPHABET.add(alphabet)
+                INPUT_ALPHABET.append(alphabet)
                 print(f"Добавлена буква - {alphabet}")
 
         else:
@@ -57,7 +71,13 @@ def input_number():
     while True:
         number = input("Введите число: ")
 
-        if number.isdigit():
+        try:
+            number = int(number)
+        except Exception as err:
+            print(f"Неверное число ввода - {err}")
+            break
+
+        if isinstance(number, int):
             INPUT_KEY = int(number)
             break
         else:
@@ -79,49 +99,46 @@ def input_world():
     print(f"Установлено слово - {INPUT_WORLD}")
 
 
-def encryption_world(world: str, step: int = 10):
-    encrypted_alphabet = {}
-    index_to_char = {}
+def encryption_world(world: str):
+    crypted_alphabet, encrypted_alphabet = decrypt_alphabet()
     encrypted_world = ""
 
-    for i, char in enumerate(INPUT_ALPHABET):
-        encrypted_alphabet[char] = (i + 1) + step
-        index_to_char[i] = char
+    for letter in world:
+        if letter not in crypted_alphabet:
+            raise f"символа: {letter} нету в {crypted_alphabet}"
 
-    n = len(index_to_char)
-
-    if n == 0:
-        raise ValueError("Алфавит пустой")
-
-    for char in world:
-        if char not in encrypted_alphabet:
-            raise ValueError(f"Символ '{char}' не содержится в алфавите")
-
-        idx = encrypted_alphabet[char]
-        new_idx = idx + INPUT_KEY
-
-        new_idx_in_alphabet = (new_idx - 1 - step) % n
-        encrypted_world += INPUT_ALPHABET[new_idx_in_alphabet]
-
-    return encrypted_world, encrypted_alphabet
+        encrypted_world += crypted_alphabet[letter]
 
 
-def decrypted_world(step: int = 10):
-    world, encrypted_alph = encryption_world(INPUT_WORLD, step)
-    alph_len = len(encrypted_alph)
-    decrypted_wrld = ""
+    return encrypted_world
 
-    for char in world:
-        if char not in INPUT_ALPHABET:
-            raise ValueError(f"Символ '{char}' не содержится в алфавите")
 
-        idx = encrypted_alph[char]
-        new_idx = idx - INPUT_KEY
+def decrypted_world(encrypted_world: str):
+    crypted_alphabet, encrypted_alphabet = decrypt_alphabet()
+    decrypt_world = ""
 
-        new_idx_in_alphabet = (new_idx - 1 - step) % alph_len
-        decrypted_wrld += INPUT_ALPHABET[new_idx_in_alphabet]
+    for letter in encrypted_world:
+        if letter not in encrypted_alphabet:
+            raise f"символа: {letter} нету в {encrypted_alphabet}"
 
-    return decrypted_wrld
+        decrypt_world += encrypted_alphabet[letter]
+
+    return decrypt_world
+
+
+def decrypt_alphabet(step: int = 10):
+    crypted_alphabet = {}
+    decrypted_alphabet = {}
+
+    for char in INPUT_ALPHABET:
+        shifted_index = (INPUT_ALPHABET.index(char) + step) % len(INPUT_ALPHABET)
+        crypted_alphabet[char] = INPUT_ALPHABET[shifted_index]
+
+    for key, value in crypted_alphabet.items():
+        decrypted_alphabet[value] = key
+
+
+    return crypted_alphabet, decrypted_alphabet
 
 
 def main():
@@ -129,14 +146,20 @@ def main():
     input_number()
     input_world()
 
-    encrypted_wrld, alph = encryption_world(INPUT_WORLD)
-    print(f"===========================================\n"
-          f"Зашифрованное слово = {encrypted_wrld} \n"
-          f"Алфавит = {''.join(sorted(INPUT_ALPHABET))} \n"
-          f"Ключ = {INPUT_KEY} \n"
-          f"===========================================\n")
 
-    print(f"Расшифрованное слово = {decrypted_world()} \n")
+    crypt_alph, decrypt_alh = decrypt_alphabet()
+    encr_wrld = encryption_world(INPUT_WORLD)
+    decr_wrld = decrypted_world(encr_wrld)
+
+    print(f"Слово: {INPUT_WORLD} \n"
+          f"Ключ: {INPUT_KEY} \n"
+          f"Алфавит: {"".join(INPUT_ALPHABET)} \n"
+          f"======================================\n"
+          f"Шифрованный алфавит: {crypt_alph}\n"
+          f"Дешифрованный алфавит: {decrypt_alh} \n"
+          f"=======================================\n"
+          f"Шифрованное слово: {encr_wrld}\n"
+          f"Расшифрованное слово: {decr_wrld}")
 
 
 if __name__ == "__main__":
