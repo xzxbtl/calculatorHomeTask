@@ -9,9 +9,9 @@
 5.8	Составить отчет по проделанной работе.
 """
 
-INPUT_ALPHABET = []
-INPUT_KEY = 0
-INPUT_WORLD = ""
+INPUT_ALPHABET: list = []
+INPUT_KEY: str = ""
+INPUT_WORLD: str = ""
 
 
 def input_alphabet():
@@ -68,22 +68,7 @@ def input_alphabet():
 def input_number():
     global INPUT_KEY
 
-    while True:
-        number = input("Введите число: ")
-
-        try:
-            number = int(number)
-        except Exception as err:
-            print(f"Неверное число ввода - {err}")
-            break
-
-        if isinstance(number, int):
-            INPUT_KEY = int(number)
-            break
-        else:
-            print("Неверное число, число должно быть целым (int)")
-
-    print(f"Установлен ключ = {INPUT_KEY}")
+    INPUT_KEY = input("Введите ключ для шифрования: ")
 
 
 def input_world():
@@ -99,67 +84,88 @@ def input_world():
     print(f"Установлено слово - {INPUT_WORLD}")
 
 
-def encryption_world(world: str):
-    crypted_alphabet, encrypted_alphabet = decrypt_alphabet()
-    encrypted_world = ""
+def encryption_word(word: str, key: str):
+    LEN_ALPHABET = len(INPUT_ALPHABET)
+    char_to_idx = {ch: i for i, ch in enumerate(INPUT_ALPHABET)}
+    idx_to_char = {i: ch for i, ch in enumerate(INPUT_ALPHABET)}
 
-    for letter in world:
-        if letter not in crypted_alphabet:
-            raise f"символа: {letter} нету в {crypted_alphabet}"
+    encrypted = ""
+    for i, letter in enumerate(word):
 
-        encrypted_world += crypted_alphabet[letter]
+        if letter not in char_to_idx:
+            raise ValueError(f"Символ '{letter}' отсутствует в алфавите")
 
-
-    return encrypted_world
-
-
-def decrypted_world(encrypted_world: str):
-    crypted_alphabet, encrypted_alphabet = decrypt_alphabet()
-    decrypt_world = ""
-
-    for letter in encrypted_world:
-        if letter not in encrypted_alphabet:
-            raise f"символа: {letter} нету в {encrypted_alphabet}"
-
-        decrypt_world += encrypted_alphabet[letter]
-
-    return decrypt_world
+        P_i = char_to_idx[letter]
+        K_i = char_to_idx[key[i % len(key)]]
+        C_i = (P_i + K_i) % LEN_ALPHABET
+        encrypted += idx_to_char[C_i]
+    return encrypted
 
 
-def decrypt_alphabet(step: int = 10):
-    crypted_alphabet = {}
-    decrypted_alphabet = {}
+def decrypted_word(encrypted: str, key: str):
+    LEN_ALPHABET = len(INPUT_ALPHABET)
+    char_to_idx = {ch: i for i, ch in enumerate(INPUT_ALPHABET)}
+    idx_to_char = {i: ch for i, ch in enumerate(INPUT_ALPHABET)}
 
-    for char in INPUT_ALPHABET:
-        shifted_index = (INPUT_ALPHABET.index(char) + step) % len(INPUT_ALPHABET)
-        crypted_alphabet[char] = INPUT_ALPHABET[shifted_index]
+    decrypted = ""
+    for i, letter in enumerate(encrypted):
 
-    for key, value in crypted_alphabet.items():
-        decrypted_alphabet[value] = key
+        if letter not in char_to_idx:
+            raise ValueError(f"Символ '{letter}' отсутствует в алфавите")
+
+        C_i = char_to_idx[letter]
+        K_i = char_to_idx[key[i % len(key)]]
+        P_i = (C_i + LEN_ALPHABET - K_i) % LEN_ALPHABET
+        decrypted += idx_to_char[P_i]
+    return decrypted
 
 
-    return crypted_alphabet, decrypted_alphabet
+def crypted_alphabet(key: str):
+    default_alphabet = {}
+    crypted_alphbet = {}
 
+    INPUT_ALPHABET.sort()
+    LEN_ALPHABET = len(INPUT_ALPHABET)
+
+    for idx, char in enumerate(INPUT_ALPHABET):
+        default_alphabet[char] = idx
+
+    for idx, letter in enumerate(INPUT_ALPHABET):
+        if letter not in INPUT_ALPHABET:
+            raise ValueError(f"Символ '{letter}' отсутствует в алфавите")
+
+        k = key[idx % len(key)]
+        if k not in INPUT_ALPHABET:
+            raise ValueError(f"Символ ключа '{k}' отсутствует в алфавите")
+
+        P_i = default_alphabet[letter]
+        K_i = default_alphabet[k]
+
+        C_i = (P_i + K_i) % LEN_ALPHABET
+
+        crypted_alphbet[letter] = INPUT_ALPHABET[C_i]
+
+    return default_alphabet, crypted_alphbet
 
 def main():
     input_alphabet()
     input_number()
     input_world()
 
+    default_alph, crypted_dict = crypted_alphabet(INPUT_KEY)
 
-    crypt_alph, decrypt_alh = decrypt_alphabet()
-    encr_wrld = encryption_world(INPUT_WORLD)
-    decr_wrld = decrypted_world(encr_wrld)
+    encrypted_word = encryption_word(INPUT_WORLD, INPUT_KEY)
+
+    decrypted_word_text = decrypted_word(encrypted_word, INPUT_KEY)
 
     print(f"Слово: {INPUT_WORLD} \n"
           f"Ключ: {INPUT_KEY} \n"
-          f"Алфавит: {"".join(INPUT_ALPHABET)} \n"
+          f"Алфавит: {''.join(INPUT_ALPHABET)} \n"
           f"======================================\n"
-          f"Шифрованный алфавит: {crypt_alph}\n"
-          f"Дешифрованный алфавит: {decrypt_alh} \n"
+          f"Шифрованный словарь: {crypted_dict}\n"
           f"=======================================\n"
-          f"Шифрованное слово: {encr_wrld}\n"
-          f"Расшифрованное слово: {decr_wrld}")
+          f"Шифрованное слово: {encrypted_word}\n"
+          f"Расшифрованное слово: {decrypted_word_text}")
 
 
 if __name__ == "__main__":
